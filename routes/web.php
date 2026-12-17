@@ -43,6 +43,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // CRUD Kategori
         Route::resource('categories', CategoryController::class)->except(['index', 'show']);
 
+        // Rute Peminjaman
+Route::get('/peminjaman', [App\Http\Controllers\BorrowingController::class, 'index'])->name('borrowings.index');
+Route::get('/peminjaman/create', [App\Http\Controllers\BorrowingController::class, 'create'])->name('borrowings.create');
+Route::post('/peminjaman', [App\Http\Controllers\BorrowingController::class, 'store'])->name('borrowings.store');
+// Route untuk form simpel
+Route::get('/peminjaman/create-simple', [App\Http\Controllers\BorrowingController::class, 'create'])->name('borrowings.create.simple');
+
         // Hapus Data Peminjaman
         Route::delete('borrowings/{borrowing}', [BorrowingController::class, 'destroy'])->name('borrowings.destroy');
 

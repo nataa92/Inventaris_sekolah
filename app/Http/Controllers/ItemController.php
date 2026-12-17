@@ -9,11 +9,23 @@ use Illuminate\Support\Facades\Storage;
 
 class ItemController extends Controller
 {
-    public function index()
-    {
-        $items = Item::with('category')->latest()->paginate(10);
-        return view('items.index', compact('items'));
-    }
+   public function index(Request $request)
+{
+    // Menangkap kata kunci dari input search
+    $search = $request->input('search');
+
+    // Mengambil data barang, jika ada search maka filter berdasarkan nama atau kode
+    $items = Item::with('category')
+        ->when($search, function ($query, $search) {
+            return $query->where('name', 'like', "%{$search}%")
+                         ->orWhere('code', 'like', "%{$search}%");
+        })
+        ->latest()
+        ->paginate(10); // atau get() jika tidak pakai pagination
+
+    // Mengirim data items dan search ke view
+    return view('items.index', compact('items', 'search'));
+}
 
     public function create()
     {

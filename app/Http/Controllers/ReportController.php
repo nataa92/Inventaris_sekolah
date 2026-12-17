@@ -90,6 +90,7 @@ class ReportController extends Controller
 
         // (a) Ambil dari database web inventaris lokal
         $localData = Borrowing::with(['item', 'user'])->get()->map(function ($b) {
+            /** @var \App\Models\Borrowing $b */
             return [
                 'trx_id'          => $b->id, 
                 'source'          => 'local',
@@ -110,6 +111,7 @@ class ReportController extends Controller
             if ($resInv->successful()) {
                 $itemsMap = Item::all()->keyBy('id'); 
                 $apiInv = collect($resInv->json('data'))->map(function ($b) use ($itemsMap) {
+                    /** @var array $b */
                     $namaBarang = $b['barang'] ?? '-';
                     if (($namaBarang === '-' || empty($namaBarang)) && !empty($b['id_item'])) {
                         $localItem = $itemsMap->get($b['id_item']);
@@ -138,6 +140,7 @@ class ReportController extends Controller
             $resBuku = Http::timeout(5)->get('http://100.117.249.122:8000/api/peminjaman');
             if ($resBuku->successful()) {
                 $apiBuku = collect($resBuku->json('data'))->map(function ($b) {
+                    /** @var array $b */
                     return [
                         'trx_id'          => $b['id'] ?? $b['transaction_id'] ?? md5(($b['peminjam'] ?? '').($b['tanggal_pinjam'] ?? '')),
                         'source'          => 'api_buku',
@@ -165,17 +168,21 @@ class ReportController extends Controller
         }
 
         // 🌟 KUNCI SOLUSI: GROUPING DATA
-        $groupedData = $rawData->groupBy('trx_id')->map(function ($group, $trxId) {
+        $groupedData = $rawData->groupBy(fn($r) => $r['source'] . '-' . $r['trx_id'])->map(function ($group, $key) {
             $first = $group->first();
+            $daftar = $group->pluck('barang')->unique()->implode(', ');
+            $denda  = $group->sum('denda');
             return [
-                'trx_id'          => $trxId,
+                'trx_id'          => $key,
                 'peminjam'        => $first['peminjam'],
                 'tanggal_pinjam'  => $first['tanggal_pinjam'],
                 'jatuh_tempo'     => $first['jatuh_tempo'],
-                'tanggal_kembali' => $group->max('tanggal_kembali'), 
-                'total_barang'    => $group->count(),                
-                'daftar_barang'   => $group->pluck('barang')->unique()->implode(', '), 
-                'total_denda'     => $group->sum('denda'),           
+                'tanggal_kembali' => $group->max('tanggal_kembali'),
+                'total_barang'    => $group->count(),
+                'daftar_barang'   => $daftar,
+                'total_denda'     => $denda,
+                'barang'          => $daftar,
+                'denda'           => $denda,
                 'status'          => $group->contains('status', 'dipinjam') ? 'dipinjam' : 'dikembalikan',
                 'source'          => $first['source'],
             ];

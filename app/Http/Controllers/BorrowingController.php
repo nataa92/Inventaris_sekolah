@@ -11,6 +11,7 @@ class BorrowingController extends Controller
 {
     public function index()
     {
+        /** @var \Illuminate\Pagination\LengthAwarePaginator $borrowings */
         if (auth()->user()->role === 'admin') {
             $borrowings = Borrowing::with(['item', 'user'])->latest()->paginate(10);
         } else {
@@ -27,7 +28,11 @@ class BorrowingController extends Controller
             return redirect()->route('borrowings.index')
                 ->with('error', 'Admin tidak dapat melakukan peminjaman.');
         }
+        
+        /** @var \Illuminate\Database\Eloquent\Collection $items */
         $items = Item::with('category')->get();
+        
+        // Menggunakan view 'borrowings.create' sesuai aslinya (tidak diubah)
         return view('borrowings.create', compact('items'));
     }
 
@@ -46,6 +51,7 @@ class BorrowingController extends Controller
             'due_date'       => 'required|date|after:today',
         ]);
 
+        /** @var \App\Models\Item $item */
         $item = Item::findOrFail($validated['item_id']);
 
         if ($item->availableStock() < $validated['quantity']) {
@@ -69,6 +75,7 @@ class BorrowingController extends Controller
 
     public function returnIndex()
     {
+        /** @var \Illuminate\Pagination\LengthAwarePaginator $borrowings */
         if (auth()->user()->role === 'admin') {
             // Admin lihat semua yang sedang dipinjam
             $borrowings = Borrowing::with(['item', 'user'])
